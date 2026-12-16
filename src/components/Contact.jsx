@@ -1,0 +1,92 @@
+import { useRef, useState } from 'react';
+import { company } from '../config.js';
+import { packageOptions } from '../data.js';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export default function Contact({ pkg, setPkg }) {
+  const [form, setForm] = useState({ name: '', company: '', email: '', message: '', website: '' });
+  const [status, setStatus] = useState({ state: 'idle', text: '' });
+  const startedAt = useRef(Date.now());
+  const nameRef = useRef(null);
+  const emailRef = useRef(null);
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (!form.name.trim()) {
+      nameRef.current?.focus();
+      return setStatus({ state: 'error', text: 'Please add your name.' });
+    }
+    if (!EMAIL_RE.test(form.email.trim())) {
+      emailRef.current?.focus();
+      return setStatus({ state: 'error', text: 'Please add a valid email address.' });
+    }
+    setStatus({ state: 'sending', text: 'Sending…' });
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, package: pkg, elapsedMs: Date.now() - startedAt.current }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      setStatus({
+        state: 'sent',
+        text: `Thanks, ${form.name.trim()}. Your message is on its way, and we will reply within one business day.`,
+      });
+      setForm({ name: '', company: '', email: '', message: '', website: '' });
+    } catch (err) {
+      setStatus({
+        state: 'error',
+        text: `${err.message} You can also email us directly at ${company.email}.`,
+      });
+    }
+  }
+
+  return (
+    <section className="contact" id="contact">
+      <div className="wrap">
+        <div>
+          <h2>Book a free discovery call</h2>
+          <p className="lead">
+            Tell us a little about your business. We will reply within one business day to set up a 30‑minute call, with
+            no obligation.
+          </p>
+          <div className="cinfo">
+            <div><span>Email</span><a href={`mailto:${company.email}`}>{company.email}</a></div>
+            <div><span>Phone</span>{company.phone}</div>
+            <div><span>Based in</span>{company.city}</div>
+          </div>
+        </div>
+        <form onSubmit={onSubmit} noValidate>
+          <div className="two">
+            <label>Name<input ref={nameRef} name="name" autoComplete="name" required maxLength={100} value={form.name} onChange={set('name')} /></label>
+            <label>Company<input name="company" autoComplete="organization" maxLength={120} value={form.company} onChange={set('company')} /></label>
+          </div>
+          <div className="two">
+            <label>Email<input ref={emailRef} name="email" type="email" autoComplete="email" required maxLength={200} value={form.email} onChange={set('email')} /></label>
+            <label>Interested in
+              <select name="package" value={pkg} onChange={(e) => setPkg(e.target.value)}>
+                {packageOptions.map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </label>
+          </div>
+          <label>What would you like to improve?
+            <textarea name="message" maxLength={3000} value={form.message} onChange={set('message')}
+              placeholder="For example: customers can't book online, and we track sales in three different spreadsheets." />
+          </label>
+          {/* Honeypot: hidden from people, bots tend to fill it */}
+          <div className="hp" aria-hidden="true">
+            <label>Website<input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
+          </div>
+          <button className="btn pri" type="submit" disabled={status.state === 'sending'}>
+            {status.state === 'sending' ? 'Sending…' : 'Request my call'}
+          </button>
+          <div id="ok" role="status" className={status.text ? `show ${status.state}` : ''}>{status.text}</div>
+        </form>
+      </div>
+    </section>
+  );
+}

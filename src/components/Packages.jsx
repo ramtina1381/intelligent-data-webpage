@@ -1,4 +1,5 @@
 import { oneTime, monthly } from '../data.js';
+import { Link } from '../router.jsx';
 
 function Card({ p, onPick }) {
   return (
@@ -11,9 +12,9 @@ function Card({ p, onPick }) {
       </div>
       <p>{p.text}</p>
       <ul>{p.items.map((i) => <li key={i}>{i}</li>)}</ul>
-      <a className={`btn ${p.featured ? 'pri' : 'sec'}`} href="#contact" onClick={() => onPick(p.name)}>
+      <Link className={`btn ${p.featured ? 'pri' : 'sec'}`} to="/contact" onClick={() => onPick(p.name)}>
         Ask about {p.name}
-      </a>
+      </Link>
     </div>
   );
 }
@@ -22,11 +23,9 @@ export default function Packages({ onPick }) {
   return (
     <section id="packages">
       <div className="wrap">
-        <h2>Packages</h2>
-        <p className="lead">Typical price ranges. Every project gets a fixed quote after the discovery call.</p>
-        <h3 className="sub">One‑time projects</h3>
+        <h2 className="sub first">One‑time projects</h2>
         <div className="grid3">{oneTime.map((p) => <Card key={p.name} p={p} onPick={onPick} />)}</div>
-        <h3 className="sub">Monthly plans <span>Add to any project. Cancel any time.</span></h3>
+        <h2 className="sub">Monthly plans <span>Add to any project. Cancel any time.</span></h2>
         <div className="grid2">{monthly.map((p) => <Card key={p.name} p={p} onPick={onPick} />)}</div>
       </div>
     </section>

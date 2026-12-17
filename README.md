@@ -15,6 +15,8 @@ api/contact.js        POST /api/contact -> SendGrid
 src/config.js         Company email, phone, city (edit these)
 src/data.js           All page copy: services, industries, projects, packages, FAQ
 src/components/       One component per section
+src/App.jsx           The pages (/, /services, /work, /pricing, /contact) and what each shows
+src/router.jsx        Small built-in router; old /#section links redirect to the right page
 src/styles.css        All styles
 public/               favicon.svg, robots.txt
 scripts/test-api.js   Local test of the API (no email sent)

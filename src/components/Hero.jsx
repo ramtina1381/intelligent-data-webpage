@@ -1,4 +1,5 @@
 import { heroBars } from '../data.js';
+import { Link } from '../router.jsx';
 
 export default function Hero() {
   return (
@@ -8,12 +9,12 @@ export default function Hero() {
           <h1>Your website and your numbers, built as one system.</h1>
           <p className="lead">
             Intelligent Data builds complete operational websites for businesses, with the booking, quoting and admin
-            tools behind them, the dashboards that show you what is actually happening, and the marketing that brings
-            customers in.
+            tools behind them, the dashboards that show you what is actually happening, AI chatbots that answer customers
+            around the clock, and the marketing that brings customers in.
           </p>
           <div className="ctas">
-            <a className="btn pri" href="#contact">Book a free 30‑minute call</a>
-            <a className="btn sec" href="#work">See our work</a>
+            <Link className="btn pri" to="/contact">Book a free 30‑minute call</Link>
+            <Link className="btn sec" to="/work">See our work</Link>
           </div>
           <div className="facts">
             <span>Fixed‑price quotes</span>

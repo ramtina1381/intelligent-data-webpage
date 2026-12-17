@@ -24,6 +24,10 @@ export default function Contact({ pkg, setPkg }) {
       return setStatus({ state: 'error', text: 'Please add a valid email address.' });
     }
     setStatus({ state: 'sending', text: 'Sending…' });
+    if (import.meta.env.VITE_HASH_ROUTER === '1') {
+      // Claude preview build: there is no server here, so show what a visitor would see.
+      return setStatus({ state: 'sent', text: `Thanks, ${form.name.trim()}. (Preview only: on the live site this sends the message.)` });
+    }
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
@@ -49,7 +53,7 @@ export default function Contact({ pkg, setPkg }) {
     <section className="contact" id="contact">
       <div className="wrap">
         <div>
-          <h2>Book a free discovery call</h2>
+          <h1 className="h2">Book a free discovery call</h1>
           <p className="lead">
             Tell us a little about your business. We will reply within one business day to set up a 30‑minute call, with
             no obligation.

@@ -35,6 +35,18 @@ export const services = [
       'A monthly report tied to leads and sales, not vanity metrics',
     ],
   },
+  {
+    icon: 'chat',
+    title: 'AI and chatbots',
+    text: 'Put AI to work on the repetitive parts of your day, trained on your own business and handing off to a person when it matters.',
+    items: [
+      'Website chatbots that answer customer questions 24/7',
+      'Bots that book appointments, take quote requests and capture leads',
+      'Trained on your own services, prices, policies and FAQs',
+      'AI help for your team: drafting replies, summarising reviews and reports',
+      'Hand‑off to a real person, with every conversation logged',
+    ],
+  },
 ];
 
 export const restaurantStats = [
@@ -62,7 +74,7 @@ export const steps = [
   ['Discovery call', '30 minutes on how your business runs, what is slowing you down and what you want to measure.'],
   ['Plan and quote', 'A written scope, timeline and fixed price within a few days. No surprises later.'],
   ['Design and build', 'Weekly previews you can click through, so you see progress and steer as we go.'],
-  ['Launch and care', 'We go live and train your team. A low monthly plan covers hosting and keeps everything running after that.'],
+  ['Launch and care', 'We go live and train your team. An optional monthly plan covers hosting and keeps everything running after that.'],
 ];
 
 export const projects = [
@@ -106,7 +118,6 @@ export const oneTime = [
   {
     name: 'Operate',
     price: '$6k–$15k',
-    featured: true,
     text: 'Your website plus the tools that run the business, live in 4 to 8 weeks.',
     items: ['Everything in Launch', 'Booking, payments or customer portal', 'Admin back office for your team', 'One live dashboard on your key numbers'],
   },
@@ -115,9 +126,8 @@ export const oneTime = [
 export const monthly = [
   {
     name: 'Maintenance',
-    price: '$100',
-    unit: '/ month',
-    text: 'Hosting plus everything that keeps your site running as expected after launch.',
+    price: 'Custom quote',
+    text: 'Hosting plus everything that keeps your site running as expected after launch. Priced on how much your site needs, and entirely optional.',
     items: ['Fast, secure hosting', 'Uptime monitoring', 'Daily backups', 'Security and software updates', 'Small content edits'],
   },
   {

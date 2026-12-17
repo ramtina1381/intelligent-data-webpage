@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://intelligent-data.ca/sitemap.xml

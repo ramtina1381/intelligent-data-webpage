@@ -5,9 +5,7 @@ export default function Work() {
   return (
     <section className="work" id="work">
       <div className="wrap">
-        <h2>Selected work</h2>
-        <p className="lead">A recent client launch, and two examples of the kind of system we build.</p>
-        <div className="grid3">
+        <div className="grid3" style={{ marginTop: 0 }}>
           {projects.map((p) => (
             <article className="proj" key={p.title}>
               {/* Static, trusted SVG markup from shots.js */}

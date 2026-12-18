@@ -21,6 +21,36 @@ function rateLimited(ip) {
   return recent.length > MAX_PER_WINDOW;
 }
 
+// Cloudflare Turnstile: check the token the widget gave the browser.
+// Without TURNSTILE_SECRET_KEY the check is skipped only in local development (no VERCEL_ENV,
+// or VERCEL_ENV=development under `vercel dev`). On Vercel preview and production it is required.
+const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+export async function verifyTurnstile(token, ip) {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) {
+    const env = process.env.VERCEL_ENV;
+    if (!env || env === 'development') return { ok: true, skipped: true };
+    console.error('Contact form: missing TURNSTILE_SECRET_KEY');
+    return { ok: false, status: 500, error: 'The contact form is not configured yet.' };
+  }
+  if (typeof token !== 'string' || !token || token.length > 2048) {
+    return { ok: false, status: 400, error: 'Please complete the spam check and try again.' };
+  }
+  try {
+    const form = new URLSearchParams({ secret, response: token });
+    if (ip && ip !== 'unknown') form.set('remoteip', ip);
+    const r = await fetch(SITEVERIFY_URL, { method: 'POST', body: form, signal: AbortSignal.timeout(8000) });
+    const out = await r.json();
+    if (out.success) return { ok: true };
+    console.warn('Turnstile rejected', out['error-codes']);
+    return { ok: false, status: 403, error: 'The spam check failed. Please refresh the page and try again.' };
+  } catch (err) {
+    console.error('Turnstile error', err?.message);
+    return { ok: false, status: 503, error: 'We could not check the form right now. Please try again in a minute.' };
+  }
+}
+
 function allowedOrigins() {
   return (process.env.ALLOWED_ORIGINS || '')
     .split(',')
@@ -106,6 +136,9 @@ export default async function handler(req, res) {
 
   const { data, errors } = validate(body);
   if (errors.length) return res.status(400).json({ error: errors[0] });
+
+  const human = await verifyTurnstile(body.turnstileToken, ip);
+  if (!human.ok) return res.status(human.status).json({ error: human.error });
 
   const { SENDGRID_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL } = process.env;
   if (!SENDGRID_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {

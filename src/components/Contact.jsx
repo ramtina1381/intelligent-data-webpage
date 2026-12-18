@@ -1,8 +1,15 @@
 import { useRef, useState } from 'react';
 import { company } from '../config.js';
 import { packageOptions } from '../data.js';
+import Turnstile from './Turnstile.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PREVIEW = import.meta.env.VITE_HASH_ROUTER === '1';
+const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
+// The spam check is skipped in `npm run dev` and the Claude preview when no site key is set.
+// A production build without a key keeps the form closed instead of sending unprotected.
+const TS_ON = Boolean(SITE_KEY) && !PREVIEW;
+const TS_MISSING = !SITE_KEY && !PREVIEW && !import.meta.env.DEV;
 
 export default function Contact({ pkg, setPkg }) {
   const [form, setForm] = useState({ name: '', company: '', email: '', message: '', website: '' });
@@ -10,6 +17,9 @@ export default function Contact({ pkg, setPkg }) {
   const startedAt = useRef(Date.now());
   const nameRef = useRef(null);
   const emailRef = useRef(null);
+  const tsRef = useRef(null);
+  const [token, setToken] = useState('');
+  const [tsFailed, setTsFailed] = useState(false);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -23,8 +33,11 @@ export default function Contact({ pkg, setPkg }) {
       emailRef.current?.focus();
       return setStatus({ state: 'error', text: 'Please add a valid email address.' });
     }
+    if (TS_ON && !token) {
+      return setStatus({ state: 'error', text: 'Please complete the spam check above the button. It usually ticks itself in a second or two.' });
+    }
     setStatus({ state: 'sending', text: 'Sending…' });
-    if (import.meta.env.VITE_HASH_ROUTER === '1') {
+    if (PREVIEW) {
       // Claude preview build: there is no server here, so show what a visitor would see.
       return setStatus({ state: 'sent', text: `Thanks, ${form.name.trim()}. (Preview only: on the live site this sends the message.)` });
     }
@@ -32,7 +45,7 @@ export default function Contact({ pkg, setPkg }) {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, package: pkg, elapsedMs: Date.now() - startedAt.current }),
+        body: JSON.stringify({ ...form, package: pkg, elapsedMs: Date.now() - startedAt.current, turnstileToken: token }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Something went wrong.');
@@ -46,6 +59,9 @@ export default function Contact({ pkg, setPkg }) {
         state: 'error',
         text: `${err.message} You can also email us directly at ${company.email}.`,
       });
+    } finally {
+      // Each Turnstile token works once, so get a fresh one for the next try.
+      tsRef.current?.reset();
     }
   }
 
@@ -60,7 +76,6 @@ export default function Contact({ pkg, setPkg }) {
           </p>
           <div className="cinfo">
             <div><span>Email</span><a href={`mailto:${company.email}`}>{company.email}</a></div>
-            <div><span>Phone</span>{company.phone}</div>
             <div><span>Based in</span>{company.city}</div>
           </div>
         </div>
@@ -85,7 +100,16 @@ export default function Contact({ pkg, setPkg }) {
           <div className="hp" aria-hidden="true">
             <label>Website<input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} /></label>
           </div>
-          <button className="btn pri" type="submit" disabled={status.state === 'sending'}>
+          {TS_ON && (
+            <Turnstile ref={tsRef} siteKey={SITE_KEY} onToken={setToken} onError={() => setTsFailed(true)} />
+          )}
+          {TS_ON && tsFailed && !token && (
+            <p className="tsnote">The spam check could not load. Check your connection or ad blocker and refresh the page, or email us at {company.email}.</p>
+          )}
+          {TS_MISSING && (
+            <p className="tsnote">The form is not switched on yet. Please email us at {company.email}.</p>
+          )}
+          <button className="btn pri" type="submit" disabled={status.state === 'sending' || TS_MISSING}>
             {status.state === 'sending' ? 'Sending…' : 'Request my call'}
           </button>
           <div id="ok" role="status" className={status.text ? `show ${status.state}` : ''}>{status.text}</div>

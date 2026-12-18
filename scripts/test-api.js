@@ -1,6 +1,15 @@
 // Local smoke test for api/contact.js without calling SendGrid.
 // Run: npm run test:api
+// Cloudflare's siteverify call is replaced by a stub, so no network is needed.
 import handler from '../api/contact.js';
+
+let verifyAnswer = { success: true };
+let verifyCalls = 0;
+globalThis.fetch = async (url) => {
+  if (!String(url).includes('challenges.cloudflare.com/turnstile')) throw new Error(`Unexpected fetch ${url}`);
+  verifyCalls++;
+  return { json: async () => verifyAnswer };
+};
 
 function call({ method = 'POST', body = {}, headers = {} } = {}) {
   return new Promise((resolve) => {
@@ -38,4 +47,24 @@ for (let i = 0; i < 6; i++) await call({ body: good, headers: { ip: '3.3.3.3' } 
 const rl = await call({ body: good, headers: { ip: '3.3.3.3' } });
 console.log(`${rl.status === 429 ? 'PASS' : 'FAIL'}  Rate limit: ${rl.status}`);
 if (rl.status !== 429) fail++;
+
+// Turnstile
+async function check(name, want, fn) {
+  const r = await fn();
+  const ok = r.status === want;
+  if (!ok) fail++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}: ${r.status}${r.body?.error ? ` (${r.body.error})` : ''}`);
+}
+process.env.VERCEL_ENV = 'production';
+await check('Turnstile: no secret on production', 500, () => call({ body: good, headers: { ip: '4.4.4.1' } }));
+process.env.TURNSTILE_SECRET_KEY = 'test-secret';
+await check('Turnstile: missing token', 400, () => call({ body: good, headers: { ip: '4.4.4.2' } }));
+verifyAnswer = { success: false, 'error-codes': ['invalid-input-response'] };
+await check('Turnstile: rejected token', 403, () => call({ body: { ...good, turnstileToken: 'bad' }, headers: { ip: '4.4.4.3' } }));
+verifyAnswer = { success: true };
+const before = verifyCalls;
+await check('Turnstile: valid token reaches email step', 500, () => call({ body: { ...good, turnstileToken: 'good' }, headers: { ip: '4.4.4.4' } }));
+if (verifyCalls !== before + 1) { fail++; console.log('FAIL  Turnstile: siteverify was not called'); }
+await check('Turnstile: honeypot still caught first', 200, () => call({ body: { ...good, website: 'x' }, headers: { ip: '4.4.4.5' } }));
+
 process.exit(fail ? 1 : 0);

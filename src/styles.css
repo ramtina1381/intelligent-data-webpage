@@ -229,3 +229,5 @@ footer .fcol{display:grid;gap:6px}
 .fnav a:hover{background:none;text-decoration:underline}
 #services + #process{padding-top:0}
 main > .contact:only-child{min-height:calc(100vh - 190px)}
+.turnstile{min-height:65px}
+.tsnote{font-size:14px;color:var(--mute);margin:0}
